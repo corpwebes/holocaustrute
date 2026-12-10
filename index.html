@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#e6e8e9">
+<title>Europe · A Route of Remembrance</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{
+ --bg:#e7e9ea;--paper:rgba(249,250,250,.96);--white:#fff;
+ --ink:#202a32;--muted:#68747c;--line:#d4d9dc;--line2:#bcc5ca;
+ --accent:#526b7c;--accent2:#314b5d;--highlight:#dfe6ea;--dark:#18242e;
+ --shadow:0 16px 48px rgba(27,39,48,.15);
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit}
+#map{position:absolute;inset:0;z-index:0;background:#dfe3e4}
+.leaflet-tile{filter:grayscale(1) saturate(.18) contrast(.94) brightness(1.05)}
+.leaflet-control-attribution{font-size:9px!important;background:rgba(248,249,249,.8)!important}
+.leaflet-control-zoom{border:1px solid #c8ced1!important;box-shadow:none!important}
+.leaflet-control-zoom a{color:#27343e!important;background:#f8f9f9!important}
+.map-vignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(233,236,237,.18),transparent 30%,transparent 68%,rgba(228,231,233,.28)),linear-gradient(0deg,rgba(235,237,238,.18),transparent 28%,transparent 78%,rgba(235,237,238,.26))}
+.header{position:absolute;z-index:500;left:3.2vw;top:3.3vh;max-width:440px;pointer-events:none}
+.kicker{font-size:10px;font-weight:800;letter-spacing:.23em;text-transform:uppercase;color:#5d6e79}
+h1{font:500 clamp(30px,3vw,49px)/.98 Georgia,serif;letter-spacing:-.035em;color:#202b33;margin:10px 0 10px}
+.header p{font-size:12px;line-height:1.55;color:#4e5b63;max-width:350px;margin:0}
+.route-tag{position:absolute;z-index:500;right:3.2vw;top:4vh;text-align:right;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#5f6b72}
+.route-tag strong{display:block;color:#273640;font-size:11px;letter-spacing:.12em;margin-top:6px}
+.city-marker{width:18px;height:18px;border:2px solid #fff;background:#4f6676;border-radius:50%;box-shadow:0 0 0 5px rgba(79,102,118,.2),0 2px 8px #0003;cursor:pointer;transition:transform .2s,background .2s}
+.city-marker:hover{transform:scale(1.25);background:#243d4e}
+.city-marker.active{background:#1d3445;box-shadow:0 0 0 7px rgba(58,82,98,.24),0 2px 8px #0003}
+.site-marker{width:10px;height:10px;border:2px solid #f8f9f9;background:#78858d;border-radius:50%;box-shadow:0 0 0 3px rgba(90,105,114,.18)}
+.city-label{font-size:11px;font-weight:800;letter-spacing:.12em;color:#25333d;text-transform:uppercase;text-shadow:0 1px 5px #fff,0 0 7px #fff}
+.train-icon{font-size:27px;filter:drop-shadow(0 3px 4px #17232c55);white-space:nowrap;transform:translate(-50%,-50%)}
+.train-icon span{display:block;animation:trainRock .22s ease-in-out infinite alternate}
+@keyframes trainRock{to{transform:translateY(1px)}}
+.bottom-hint{position:absolute;z-index:500;left:50%;bottom:3.5vh;transform:translateX(-50%);background:rgba(249,250,250,.91);border:1px solid #cbd1d4;padding:10px 17px;font-size:10px;letter-spacing:.08em;color:#46545d;box-shadow:0 6px 22px #1e2d3815;white-space:nowrap}
+.bottom-hint b{color:#263d4d}
+.route-progress{position:absolute;z-index:500;left:3.2vw;bottom:3.6vh;display:flex;gap:7px;align-items:center}
+.route-progress button{border:1px solid #c5cdd1;background:#f7f8f8;color:#354650;padding:8px 11px;font-size:9px;letter-spacing:.09em;text-transform:uppercase;cursor:pointer}
+.route-progress button.active{background:#263c4b;color:#fff;border-color:#263c4b}
+.reset{position:absolute;z-index:500;right:3.2vw;bottom:3.6vh;border:1px solid #c5cdd1;background:#f7f8f8;color:#354650;padding:8px 12px;font-size:9px;letter-spacing:.09em;text-transform:uppercase;cursor:pointer}
+.reset:hover,.route-progress button:hover{background:#dce2e5}
+/* destination overlay: sharp-cornered editorial panels */
+.drawer{position:absolute;z-index:600;top:3vh;right:2.4vw;bottom:3vh;width:min(590px,47vw);display:flex;flex-direction:column;background:rgba(242,244,245,.94);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);backdrop-filter:blur(16px);opacity:0;visibility:hidden;transform:translateX(26px);transition:opacity .42s ease,transform .42s ease,visibility .42s}
+.drawer.open{opacity:1;visibility:visible;transform:translateX(0)}
+.drawer-head{position:relative;padding:22px 25px 19px;background:#1f303c;color:#fff;flex:none}
+.drawer-head:after{content:"";position:absolute;bottom:0;left:25px;width:62px;height:3px;background:#aebbc3}
+.drawer-head .eyebrow{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#b9c5cb;font-weight:800}
+.drawer-head h2{font:500 clamp(24px,2.1vw,34px)/1.04 Georgia,serif;margin:8px 42px 7px 0}
+.drawer-head p{font-size:11px;line-height:1.5;color:#d4dce0;margin:0;max-width:440px}
+.close{position:absolute;right:18px;top:17px;width:31px;height:31px;border:1px solid #ffffff55;background:transparent;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.close:hover{background:#ffffff20}
+.drawer-scroll{overflow:auto;padding:14px;scrollbar-width:thin;scrollbar-color:#b7c0c5 transparent}
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--paper);border:1px solid var(--line);padding:15px 16px;min-width:0}
+.card.wide{grid-column:1/-1}
+.card-label{font-size:9px;text-transform:uppercase;letter-spacing:.17em;font-weight:800;color:#687781;margin:0 0 8px}
+.card h3{font:500 17px/1.12 Georgia,serif;color:#253641;margin:0 0 8px}
+.card p,.card li{font-size:11px;line-height:1.55;color:#4e5a62}
+.card p{margin:0}
+.card ul{margin:6px 0 0;padding-left:16px}
+.card li{margin-bottom:4px}
+.key-card{background:#dfe5e8;border-color:#c5d0d6;position:relative;overflow:hidden}
+.key-card:after{content:"";position:absolute;width:130px;height:130px;border:1px solid #aebbc3;border-radius:50%;right:-48px;bottom:-76px;box-shadow:0 0 0 17px #aebbc322,0 0 0 34px #aebbc318}
+.key-value{font:500 clamp(38px,4vw,56px)/.9 Georgia,serif;color:#263c4a;letter-spacing:-.05em;margin:4px 0 8px}
+.key-caption{font-size:10px;line-height:1.4;color:#52616a;max-width:230px}
+.fact-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.fact-chip{background:#edf0f1;border-left:2px solid #82929b;padding:8px 9px}
+.fact-chip strong{display:block;font:500 16px Georgia,serif;color:#263c4a}
+.fact-chip span{font-size:9px;line-height:1.3;color:#69747a}
+.lodging{display:grid;grid-template-columns:145px 1fr;gap:13px;align-items:stretch}
+.lodging img{width:100%;height:100%;min-height:120px;object-fit:cover;filter:saturate(.55) contrast(.96);display:block}
+.lodging h3{margin:0 0 5px;font:500 16px Georgia,serif}
+.lodging .meta{font-size:9px;color:#6b777e;margin-bottom:8px;line-height:1.4}
+.lodging .score{font-size:10px;color:#354b5a;font-weight:700;margin-bottom:9px}
+.booking-link{display:inline-block;text-decoration:none;background:#293f4e;color:white;padding:8px 11px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;border:1px solid #293f4e}
+.booking-link:hover{background:#405b6d}
+.source-note{font-size:9px;line-height:1.45;color:#778187;margin:11px 2px 3px}
+.source-note a{color:#526a7a}
+.trip-strip{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #d5dadd;padding-top:10px;margin-top:10px}
+.trip-strip span{font-size:9px;color:#6b777e}
+.trip-strip strong{font-size:10px;color:#293d4b}
+@media(max-width:850px){
+ .header{top:2.5vh;left:4vw;max-width:70vw}
+ .header p{max-width:270px}
+ .route-tag{top:3vh;right:4vw}
+ .drawer{top:auto;left:3vw;right:3vw;bottom:2vh;width:auto;height:68vh;max-height:68vh}
+ .drawer-head{padding:16px 18px 14px}
+ .drawer-head h2{font-size:25px}
+ .drawer-scroll{padding:10px}
+ .bottom-hint{bottom:1.4vh;font-size:9px}
+ .route-progress{left:4vw;bottom:1.4vh}
+ .reset{right:4vw;bottom:1.4vh}
+}
+@media(max-width:520px){
+ .header h1{font-size:29px}
+ .header p{font-size:10px;max-width:230px}
+ .route-tag{font-size:8px}
+ .card-grid{grid-template-columns:1fr}
+ .card.wide{grid-column:auto}
+ .lodging{grid-template-columns:110px 1fr}
+ .drawer{height:65vh;max-height:65vh}
+ .bottom-hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Real geographic map of Central Europe"></div>
+<div class="map-vignette"></div>
+
+<header class="header">
+ <div class="kicker">A cultural rail journey · 2027 planning concept</div>
+ <h1>Europe, Through<br>the Lens of Memory</h1>
+ <p>Select a destination on the map. The train follows the route and opens a layered guide to the history, memorial visits and suggested accommodation.</p>
+</header>
+<div class="route-tag">Three countries · Three bases<strong>GERMANY — CZECHIA — POLAND</strong></div>
+
+<aside class="drawer" id="drawer" aria-live="polite">
+ <div class="drawer-head">
+  <div class="eyebrow" id="headKicker">STOP 01 · GERMANY</div>
+  <button class="close" id="close" aria-label="Close destination panel">×</button>
+  <h2 id="headTitle">Berlin &amp; Sachsenhausen</h2>
+  <p id="headSub"></p>
+ </div>
+ <div class="drawer-scroll">
+  <div class="card-grid">
+   <article class="card key-card">
+    <div class="card-label">The defining date</div>
+    <div class="key-value" id="keyValue">1936</div>
+    <div class="key-caption" id="keyCaption"></div>
+   </article>
+   <article class="card">
+    <div class="card-label">Historical context</div>
+    <h3 id="contextTitle">A capital under dictatorship</h3>
+    <p id="context"></p>
+   </article>
+   <article class="card wide">
+    <div class="card-label">Places to understand</div>
+    <h3 id="placesTitle">From the city to the memorial</h3>
+    <ul id="places"></ul>
+   </article>
+   <article class="card">
+    <div class="card-label">Why this stop matters</div>
+    <h3 id="meaningTitle">Evidence and remembrance</h3>
+    <p id="meaning"></p>
+   </article>
+   <article class="card">
+    <div class="card-label">Visit planning</div>
+    <h3 id="planTitle">Allow time to prepare</h3>
+    <p id="plan"></p>
+    <div class="fact-list" id="facts"></div>
+   </article>
+   <article class="card wide">
+    <div class="card-label">Suggested accommodation · provisional selection</div>
+    <div class="lodging">
+     <img id="hotelImage" src="" alt="Suggested hotel accommodation">
+     <div>
+      <h3 id="hotelName"></h3>
+      <div class="meta" id="hotelMeta"></div>
+      <div class="score" id="hotelScore"></div>
+      <a class="booking-link" id="bookingLink" href="#" target="_blank" rel="noopener">View on Booking.com ↗</a>
+     </div>
+    </div>
+    <div class="trip-strip"><span>Suggested base</span><strong id="hotelBase"></strong></div>
+    <p class="source-note" id="hotelNote">Hotel choice is illustrative; prices and availability depend on dates and occupancy.</p>
+   </article>
+   <article class="card wide">
+    <div class="card-label">A thought to take with you</div>
+    <h3 id="reflectionTitle">Memory is a responsibility</h3>
+    <p id="reflection"></p>
+   </article>
+  </div>
+  <p class="source-note">Historical information is an introductory overview. Confirm opening arrangements, visitor rules and reservations directly with each memorial before travelling. Map data © OpenStreetMap contributors; map style © CARTO.</p>
+ </div>
+</aside>
+
+<div class="route-progress" aria-label="Route destinations">
+ <button data-stop="0" class="active">01 Berlin</button>
+ <button data-stop="1">02 Prague</button>
+ <button data-stop="2">03 Kraków</button>
+</div>
+<div class="bottom-hint" id="hint"><b>CHOOSE A CITY</b> · Click a marked destination on the map to start the journey</div>
+<button class="reset" id="reset">Reset route ↺</button>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const destinations=[
+{
+ city:"Berlin",country:"Germany",title:"Berlin & Sachsenhausen",
+ subtitle:"The Nazi dictatorship, political terror and the concentration camp system",
+ key:"1936",keyCaption:"Sachsenhausen concentration camp was established near Oranienburg, north of Berlin.",
+ contextTitle:"The capital of Nazi Germany",
+ context:"From 1933, the Nazi regime dismantled democracy and built a dictatorship based on terror, racial ideology and persecution. Berlin was its political centre and remains a major place for understanding the regime, resistance and remembrance.",
+ placesTitle:"Berlin and Oranienburg",
+ places:[
+  "<b>Topography of Terror:</b> exhibitions on the institutions of Nazi persecution and terror.",
+  "<b>Memorial to the Murdered Jews of Europe:</b> a central memorial in the heart of Berlin.",
+  "<b>Sachsenhausen Memorial:</b> preserved grounds and exhibitions documenting imprisonment, forced labour, SS terror and the experiences of prisoners."
+ ],
+ meaning:"Sachsenhausen helps explain how the SS concentration camp system was organised. Berlin’s memorial landscape connects state policy with individual stories, resistance and the duty to preserve evidence.",
+ plan:"Use Berlin as the first base. Visit the city’s historical institutions before dedicating a separate day to Sachsenhausen in Oranienburg. Check the memorial’s official visitor guidance before travelling.",
+ facts:[["3 days","Suggested stay"],["~35 km","Berlin to Oranienburg"],["Train + local transit","Local transport"]],
+ hotel:"Radisson Collection Hotel, Berlin",
+ hotelMeta:"Mitte · Karl-Liebknecht-Straße 3 · Central location opposite Berlin Cathedral",
+ hotelScore:"Booking guest score: 8.7/10 · location score: 9.6/10",
+ hotelImage:"https://media.radissonhotels.net/image/radisson-collection-hotel-berlin/exterior/16256-116437-f72631807_4k.jpg?impolicy=HomeHero",
+ booking:"https://www.booking.com/hotel/de/radisson-sas-berlin.es.html",
+ hotelBase:"Berlin · 3 nights suggested",
+ hotelNote:"Hotel image: Radisson Hotel Group. Booking.com guest scores shown on the listing at the time checked; verify current reviews, prices and availability for your dates.",
+ reflection:"The memorial is not simply a place to learn dates. It asks visitors to consider how a modern state can turn prejudice into institutions, and why democratic safeguards matter."
+},
+{
+ city:"Prague",country:"Czechia",title:"Prague & Terezín",
+ subtitle:"Occupation, persecution and the history of the Theresienstadt ghetto",
+ key:"1941",keyCaption:"The Nazis began using Terezín as a ghetto in November 1941.",
+ contextTitle:"Occupation and the Protectorate",
+ context:"After the destruction of Czechoslovakia, the Czech lands were occupied and governed as the Protectorate of Bohemia and Moravia. Nazi rule brought political repression, persecution and deportations. Terezín became a ghetto and transit camp, while Nazi propaganda tried to disguise the reality of imprisonment.",
+ placesTitle:"Prague and Terezín",
+ places:[
+  "<b>Prague:</b> explore the history of occupation, resistance and the persecution of the city’s Jewish community.",
+  "<b>Terezín Memorial:</b> learn about the ghetto, deportations, overcrowding, hunger, disease and the lives of those imprisoned.",
+  "<b>Small Fortress:</b> understand its use as a Gestapo prison and the wider system of Nazi repression."
+ ],
+ meaning:"Terezín shows how persecution relied on confinement and deception. It also preserves evidence of the cultural life, creativity and solidarity people tried to sustain under extreme conditions.",
+ plan:"Stay in Prague and reserve a full day for Terezín. It is outside the capital, so allow time for the journey and for a careful visit rather than treating it as a quick stop.",
+ facts:[["2 days","Suggested stay"],["~60 km","Prague to Terezín"],["Bus / organised transfer","Local transport"]],
+ hotel:"BoHo Prague Hotel — Small Luxury Hotels",
+ hotelMeta:"New Town · Senovážná 4 · Walkable to Old Town and Wenceslas Square",
+ hotelScore:"Booking guest score: 9.5/10 · location score: 9.9/10",
+ hotelImage:"https://lucidcm.imgix.net/95182/Hotel/60849/Image/y9Gf4w90l0uy9ZmJHvgzlw__AG_5448.JPG.jpg?h=5792&w=8688",
+ booking:"https://www.booking.com/hotel/cz/boho-prague.es.html",
+ hotelBase:"Prague · 2 nights suggested",
+ hotelNote:"Hotel image: Small Luxury Hotels of the World. Booking.com guest scores shown on the listing at the time checked; verify current reviews, prices and availability for your dates.",
+ reflection:"Terezín reminds us to question official narratives and propaganda, and to look for the human voices that those narratives tried to conceal."
+},
+{
+ city:"Kraków",country:"Poland",title:"Kraków & Auschwitz-Birkenau",
+ subtitle:"Nazi-occupied Poland and a central site of Holocaust remembrance",
+ key:"1940",keyCaption:"Auschwitz was established by Nazi Germany in occupied Poland in 1940.",
+ contextTitle:"Occupied Poland and the Holocaust",
+ context:"Germany invaded Poland in September 1939. The occupation brought terror, forced displacement, exploitation and systematic persecution and murder. Auschwitz developed into a complex of camps and became a central site of the Holocaust. The memorial is preserved to document Nazi crimes and honour the victims.",
+ placesTitle:"Kraków and Oświęcim",
+ places:[
+  "<b>Kraków:</b> explore the former Jewish district of Kazimierz and sites connected with the German occupation.",
+  "<b>Former Kraków Ghetto:</b> learn about forced confinement and the destruction of the Jewish community.",
+  "<b>Auschwitz-Birkenau Memorial and Museum:</b> visit with preparation, respect and attention to the official visitor rules."
+ ],
+ meaning:"Auschwitz-Birkenau is a central place of Holocaust remembrance. Its preserved evidence and exhibitions help visitors understand the mechanisms of Nazi crimes while keeping individual victims at the centre of memory.",
+ plan:"Use Kraków as a base. Plan the memorial visit separately and follow the museum’s current reservation and entry guidance. Allow time afterwards for reflection.",
+ facts:[["3–4 days","Suggested stay"],["~70 km","Kraków to Oświęcim"],["Train / bus / transfer","Local transport"]],
+ hotel:"PURO Kraków Kazimierz",
+ hotelMeta:"Kazimierz · Halicka 14a · Near the former Jewish quarter and Schindler’s Factory",
+ hotelScore:"Booking guest score: 9.3/10 · location score: 9.1/10",
+ hotelImage:"https://media.jet2.com/is/image/jet2/KRK_80080_Puro_Krakow_Kazimierz_0219_03",
+ booking:"https://www.booking.com/hotel/pl/puro-krakow-kazimierz.es.html",
+ hotelBase:"Kraków · 3–4 nights suggested",
+ hotelNote:"Hotel image: Jet2. Booking.com guest scores shown on the listing at the time checked; verify current reviews, prices and availability for your dates.",
+ reflection:"The purpose of remembrance is not only to know what happened, but to recognise the human consequences of hatred, dehumanisation and indifference."
+}
+];
+
+const map=L.map('map',{zoomControl:true,scrollWheelZoom:true}).setView([51.1,15.2],5);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+ maxZoom:19,subdomains:'abcd',
+ attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>'
+}).addTo(map);
+
+const coords={
+ start:[50.1109,8.6821],berlin:[52.5200,13.4050],sachsenhausen:[52.7650,13.2630],
+ prague:[50.0755,14.4378],terezin:[50.5100,14.1500],
+ krakow:[50.0647,19.9450],auschwitz:[50.0276,19.2030]
+};
+const route=[
+ coords.berlin,
+ [52.30,13.9],[51.8,14.3],[51.1,14.8],[50.55,14.55],coords.prague,
+ [50.1,15.2],[50.15,16.3],[50.3,17.1],[50.4,18.1],coords.krakow
+];
+const routeLine=L.polyline(route,{color:'#526b7c',weight:3,opacity:.8,dashArray:'7 9'}).addTo(map);
+const progressLine=L.polyline([],{color:'#263f50',weight:5,opacity:.9}).addTo(map);
+
+function cityIcon(active=false){return L.divIcon({className:'',html:`<div class="city-marker ${active?'active':''}"></div>`,iconSize:[18,18],iconAnchor:[9,9]})}
+function siteIcon(){return L.divIcon({className:'',html:'<div class="site-marker"></div>',iconSize:[10,10],iconAnchor:[5,5]})}
+const cityMarkers=[];
+const cityInfo=[
+ {name:'Berlin',coord:coords.berlin,stop:0},
+ {name:'Prague',coord:coords.prague,stop:1},
+ {name:'Kraków',coord:coords.krakow,stop:2}
+];
+cityInfo.forEach((c,i)=>{
+ const m=L.marker(c.coord,{icon:cityIcon(i===0),keyboard:true,title:c.name}).addTo(map);
+ m.bindTooltip(c.name,{permanent:true,direction:'top',offset:[0,-10],className:'city-label'});
+ m.on('click',()=>travelTo(i));cityMarkers.push(m);
+});
+[
+ ['Sachsenhausen Memorial',coords.sachsenhausen],
+ ['Terezín Memorial',coords.terezin],
+ ['Auschwitz-Birkenau Memorial',coords.auschwitz]
+].forEach(([name,coord])=>L.marker(coord,{icon:siteIcon(),title:name}).addTo(map).bindTooltip(name,{direction:'top',offset:[0,-7]}));
+
+const train=L.marker(coords.start,{icon:L.divIcon({className:'',html:'<div class="train-icon"><span>🚆</span></div>',iconSize:[40,34],iconAnchor:[20,17]}),interactive:false,zIndexOffset:1000}).addTo(map);
+let current=-1, travelling=false, animation=null;
+const drawer=document.getElementById('drawer');
+const $=id=>document.getElementById(id);
+function fillPanel(i){
+ const d=destinations[i];
+ $('headKicker').textContent=`STOP 0${i+1} · ${d.country.toUpperCase()}`;
+ $('headTitle').textContent=d.title;$('headSub').textContent=d.subtitle;
+ $('keyValue').textContent=d.key;$('keyCaption').textContent=d.keyCaption;
+ $('contextTitle').textContent=d.contextTitle;$('context').textContent=d.context;
+ $('placesTitle').textContent=d.placesTitle;$('places').innerHTML=d.places.map(x=>`<li>${x}</li>`).join('');
+ $('meaning').textContent=d.meaning;$('plan').textContent=d.plan;
+ $('facts').innerHTML=d.facts.map(([a,b])=>`<div class="fact-chip"><strong>${a}</strong><span>${b}</span></div>`).join('');
+ $('hotelName').textContent=d.hotel;$('hotelMeta').textContent=d.hotelMeta;$('hotelScore').textContent=d.hotelScore;
+ $('hotelImage').src=d.hotelImage;$('bookingLink').href=d.booking;$('hotelBase').textContent=d.hotelBase;$('hotelNote').textContent=d.hotelNote;
+ $('reflection').textContent=d.reflection;
+}
+function setActive(i){
+ cityMarkers.forEach((m,j)=>m.setIcon(cityIcon(j===i)));
+ document.querySelectorAll('.route-progress button').forEach((b,j)=>b.classList.toggle('active',j===i));
+}
+function interpolatePath(points,progress){
+ const lengths=[];let total=0;
+ for(let i=1;i<points.length;i++){const dist=map.distance(points[i-1],points[i]);lengths.push(dist);total+=dist;}
+ let target=progress*total;
+ for(let i=0;i<lengths.length;i++){
+  if(target<=lengths[i]){const t=target/lengths[i];return L.latLng(points[i-1].lat+(points[i].lat-points[i-1].lat)*t,points[i-1].lng+(points[i].lng-points[i-1].lng)*t);}
+  target-=lengths[i];
+ }
+ return points[points.length-1];
+}
+function routeFor(i){
+ const origin=train.getLatLng();
+ if(i===0)return [origin,[51.2,9.5],[52.0,11.0],coords.berlin];
+ if(i===1)return [origin,[51.9,13.9],[51.3,14.0],[50.7,14.2],coords.prague];
+ if(i===2){
+  if(current===1)return [origin,[50.15,15.4],[50.25,16.7],[50.35,18.2],coords.krakow];
+  return [origin,[51.9,14.3],[51.3,15.2],[50.8,16.7],[50.45,18.2],coords.krakow];
+ }
+ return [origin,coords.berlin];
+}
+function travelTo(i){
+ if(travelling)return;
+ if(i===current){drawer.classList.add('open');return;}
+ travelling=true;drawer.classList.remove('open');setActive(i);
+ $('hint').innerHTML=`<b>EN ROUTE</b> · The train is travelling to ${destinations[i].city}`;
+ const pts=routeFor(i).map(p=>L.latLng(p[0],p[1]));
+ const start=performance.now(),duration=2200;
+ if(animation)cancelAnimationFrame(animation);
+ function frame(now){
+  const t=Math.min(1,(now-start)/duration);
+  const eased=1-Math.pow(1-t,3);
+  const p=interpolatePath(pts,eased);train.setLatLng(p);
+  const visible=pts.slice(0,1);
+  for(let n=1;n<pts.length;n++){if(n/pts.length<=eased)visible.push(pts[n]);}
+  visible.push(p);progressLine.setLatLngs(visible);
+  if(t<1){animation=requestAnimationFrame(frame);}
+  else{
+   current=i;travelling=false;fillPanel(i);drawer.classList.add('open');
+   $('hint').innerHTML=`<b>ARRIVED</b> · ${destinations[i].city} — explore the destination guide`;
+   map.flyTo(i===0?coords.berlin:i===1?coords.prague:coords.krakow,7,{duration:1.1});
+  }
+ }
+ animation=requestAnimationFrame(frame);
+}
+document.querySelectorAll('.route-progress button').forEach((b,i)=>b.addEventListener('click',()=>travelTo(i)));
+$('close').addEventListener('click',()=>drawer.classList.remove('open'));
+$('reset').addEventListener('click',()=>{
+ if(animation)cancelAnimationFrame(animation);travelling=false;current=-1;
+ drawer.classList.remove('open');setActive(-1);train.setLatLng(coords.start);progressLine.setLatLngs([]);
+ $('hint').innerHTML='<b>CHOOSE A CITY</b> · Click a marked destination on the map to start the journey';
+ map.flyTo([51.1,15.2],5,{duration:1});
+});
+setTimeout(()=>map.invalidateSize(),150);
+window.addEventListener('resize',()=>map.invalidateSize());
+</script>
+</body>
+</html>
