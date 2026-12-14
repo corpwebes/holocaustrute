@@ -13,7 +13,7 @@
 header{position:fixed;z-index:700;top:22px;left:26px;right:26px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 .brand,.top-actions{pointer-events:auto}.brand{background:rgba(245,247,247,.91);backdrop-filter:blur(16px);padding:12px 17px;border:1px solid var(--line);box-shadow:0 10px 32px #26333a14}
 .kicker{font-size:9px;letter-spacing:.23em;text-transform:uppercase;color:#64727a;font-weight:700}.brand h1{font-family:Georgia,serif;font-weight:400;font-size:23px;margin:3px 0 0;letter-spacing:.015em}
-.top-actions{display:flex;gap:8px}.pill{border:1px solid var(--line);background:rgba(245,247,247,.92);padding:10px 14px;text-decoration:none;color:var(--ink);font-size:10px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.top-actions{display:flex;gap:8px;position:relative;z-index:850}.pill{border:1px solid var(--line);background:rgba(245,247,247,.92);padding:10px 14px;text-decoration:none;color:var(--ink);font-size:10px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
 .left-rail{position:fixed;z-index:600;left:26px;top:120px;bottom:25px;width:280px;display:flex;flex-direction:column;gap:8px;pointer-events:none;overflow-y:auto;overscroll-behavior:contain}
 .panel{pointer-events:auto;background:var(--paper);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 16px 48px #24313a18}
 .intro{padding:13px 16px 11px;flex:0 0 auto}.intro h2{font:400 24px/1.02 Georgia,serif;margin:7px 0 8px}.intro p{font-size:11px;line-height:1.55;color:#56636a;margin:0}.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.stat strong{display:block;font:22px Georgia,serif}.stat span{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -25,7 +25,7 @@ header{position:fixed;z-index:700;top:22px;left:26px;right:26px;display:flex;ali
 .route-tag{position:fixed;z-index:550;right:26px;bottom:25px;background:rgba(245,247,247,.9);border:1px solid var(--line);padding:11px 15px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#53636b;backdrop-filter:blur(12px)}
 .train-icon{font-size:24px;filter:grayscale(1);text-shadow:0 2px 6px #fff}
 
-.map-sites{position:fixed;z-index:720;top:88px;right:26px;width:300px;padding:10px 12px;background:rgba(245,247,247,.94);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 12px 35px #24313a18;display:flex;flex-direction:column;pointer-events:auto}
+.map-sites{position:fixed;z-index:760;top:82px;right:26px;width:300px;padding:10px 12px;background:rgba(245,247,247,.94);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 12px 35px #24313a18;display:flex;flex-direction:column;pointer-events:auto}
 .map-sites-kicker{font-size:8px;letter-spacing:.2em;color:#64727a;font-weight:700;padding:2px 3px 7px}
 .map-site{display:grid;grid-template-columns:28px 1fr 14px;gap:8px;align-items:center;text-align:left;width:100%;padding:9px 3px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .map-site:hover,.map-site:focus-visible{background:rgba(95,135,144,.12);outline:none}
@@ -100,13 +100,51 @@ const train=L.marker([52.525,13.369],{icon:L.divIcon({className:'',html:'<div cl
 let animation=null;
 function interpolate(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
 function animateTrain(target){if(animation)cancelAnimationFrame(animation);const start=train.getLatLng(),end=L.latLng(target);const t0=performance.now(),duration=2100;function frame(now){let t=Math.min(1,(now-t0)/duration),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;train.setLatLng(interpolate([start.lat,start.lng],[end.lat,end.lng],e));if(t<1)animation=requestAnimationFrame(frame)}animation=requestAnimationFrame(frame)}
-function travel(id){const p=places[id];document.getElementById('mapSites').classList.add('hidden');animateTrain(p.coord);markers[id].setStyle({radius:10,weight:4});Object.entries(markers).forEach(([key,marker])=>{if(key!==id)marker.setStyle({radius:8,weight:3})});map.flyTo(p.coord,7,{duration:1.5});document.querySelectorAll('.stop').forEach(x=>x.classList.toggle('active',x.dataset.id===id));document.getElementById('detail').classList.add('open');document.getElementById('d-kicker').textContent='MEMORIAL SITE · DAY '+p.day;document.getElementById('d-title').textContent=p.n;document.getElementById('d-subtitle').textContent=p.city+' · '+p.topic;
-document.getElementById('d-body').innerHTML=`<img class="hero-img" src="${p.image}" alt="Memorial site atmosphere"><div class="fact-grid"><div class="fact"><strong>${p.visit}</strong><span>Suggested visit</span></div><div class="fact"><strong>${p.budget}</strong><span>Accommodation estimate</span></div></div><h3>Historical context</h3><p>${p.history}</p><h3>Visitor information</h3><p>${p.access}</p><h3>Getting there</h3><p>${p.transport}</p><a class="link" href="${p.url}" target="_blank" rel="noopener">Official visitor information ↗</a><h3>Where to stay</h3><img class="hero-img" src="${p.stayimg}" alt="Example hotel accommodation"><p><b>${p.stay}</b><br>${p.staydesc}</p><p>${p.budget}</p><a class="link" href="${p.booking}" target="_blank" rel="noopener">Search stays on Booking.com ↗</a><h3>Historical significance</h3><p>${p.topic}. Explore the site’s historical role, the experiences of the people persecuted there, the evidence preserved today and the importance of remembrance.</p>`}
-document.querySelectorAll('.stop').forEach(b=>b.addEventListener('click',()=>travel(b.dataset.id)));
-document.getElementById('close').onclick=()=>document.getElementById('detail').classList.remove('open');
-document.getElementById('overview').onclick=()=>{document.getElementById('detail').classList.remove('open');map.flyToBounds(L.latLngBounds(route),{padding:[50,50],duration:1.5});train.setLatLng([52.525,13.369]);document.querySelectorAll('.stop').forEach(x=>x.classList.remove('active'));Object.entries(markers).forEach(([id,m])=>m.setStyle({radius:8,weight:3}))};
-document.getElementById('itineraryBtn').onclick=e=>{e.preventDefault();document.getElementById('d-kicker').textContent='Trip plan · 10 days / 9 nights';document.getElementById('d-title').textContent='The journey';document.getElementById('d-subtitle').textContent='Three accommodation bases · four memorial destinations';document.getElementById('d-body').innerHTML=`<h3>Day-by-day outline</h3><p><b>Day 1 · Berlin</b> — Arrive, check in, orientation walk.</p><p><b>Day 2 · Sachsenhausen</b> — Full memorial visit from Berlin; return to the city.</p><p><b>Day 3 · Berlin</b> — Documentation, Topography of Terror and reflection session.</p><p><b>Day 4 · Berlin → Prague</b> — Train transfer; check in and explore the historic centre.</p><p><b>Day 5 · Terezín</b> — Full-day visit to the ghetto memorial and Small Fortress.</p><p><b>Day 6 · Prague</b> — Museum visits, historical research and time to explore Prague.</p><p><b>Day 7 · Prague → Kraków</b> — Rail transfer (check current direct or connecting services); check in.</p><p><b>Day 8 · Płaszów</b> — Memorial landscape visit and Kraków Jewish-history context.</p><p><b>Day 9 · Auschwitz-Birkenau</b> — Full-day visit; return to Kraków.</p><p><b>Day 10 · Departure</b> — Transfer to Kraków Airport and return flight.</p><h3>Indicative budget per person</h3><div class="fact-grid"><div class="fact"><strong>€180–320</strong><span>Accommodation · 9 nights</span></div><div class="fact"><strong>€180–350</strong><span>Flights & intercity rail</span></div><div class="fact"><strong>€100–180</strong><span>Local transport & visits</span></div><div class="fact"><strong>€180–250</strong><span>Food</span></div></div><p><b>Working total: €640–1,100 per person</b>, excluding optional guided tours and depending heavily on travel dates, baggage and room sharing. This is a planning estimate, not a live quote.</p><h3>Important booking notes</h3><p>Book Auschwitz entry passes through the official Museum website in advance. Check train times and accommodation prices for your actual dates before purchasing. The route and times shown here are planning guidance, not a live timetable.</p><a class="link" href="https://www.auschwitz.org/en/visiting/" target="_blank" rel="noopener">Auschwitz official booking information ↗</a><a class="link" href="https://www.booking.com/" target="_blank" rel="noopener">Booking.com ↗</a>`;document.getElementById('detail').classList.add('open')};
-document.querySelector('.stops').scrollTop=0;
+function travel(id){
+ const p=places[id];
+ document.getElementById('mapSites').classList.add('hidden');
+ animateTrain(p.coord);
+ markers[id].setStyle({radius:10,weight:4});
+ Object.entries(markers).forEach(([key,marker])=>{if(key!==id)marker.setStyle({radius:8,weight:3})});
+ map.flyTo(p.coord,7,{duration:1.5});
+ document.getElementById('detail').classList.add('open');
+ document.getElementById('d-kicker').textContent='MEMORIAL SITE';
+ document.getElementById('d-title').textContent=p.n;
+ document.getElementById('d-subtitle').textContent=p.city+' · '+p.topic;
+ document.getElementById('d-body').innerHTML=`<img class="hero-img" src="${p.image}" alt="Memorial site atmosphere"><div class="fact-grid"><div class="fact"><strong>${p.visit}</strong><span>Suggested visit</span></div><div class="fact"><strong>${p.budget}</strong><span>Accommodation estimate</span></div></div><h3>Historical context</h3><p>${p.history}</p><h3>Visitor information</h3><p>${p.access}</p><h3>Getting there</h3><p>${p.transport}</p><a class="link" href="${p.url}" target="_blank" rel="noopener">Official visitor information ↗</a><h3>Where to stay</h3><img class="hero-img" src="${p.stayimg}" alt="Example hotel accommodation"><p><b>${p.stay}</b><br>${p.staydesc}</p><p>${p.budget}</p><a class="link" href="${p.booking}" target="_blank" rel="noopener">Search stays on Booking.com ↗</a><h3>Historical significance</h3><p>${p.topic}. Explore the site’s historical role, the experiences of the people persecuted there, the evidence preserved today and the importance of remembrance.</p>`;
+}
+const mapSites=document.getElementById('mapSites');
+const detail=document.getElementById('detail');
+function showSiteMenu(){mapSites.classList.remove('hidden')}
+function hideSiteMenu(){mapSites.classList.add('hidden')}
+document.querySelectorAll('.map-site').forEach(button=>{
+ button.addEventListener('click',()=>travel(button.dataset.id));
+});
+document.getElementById('close').addEventListener('click',()=>{
+ detail.classList.remove('open');
+ showSiteMenu();
+});
+document.getElementById('overview').addEventListener('click',()=>{
+ detail.classList.remove('open');
+ showSiteMenu();
+ const overviewBounds=L.latLngBounds([
+  [52.765,13.263], [50.511,14.151], [50.031,19.966], [50.027,19.203],
+  [52.525,13.369], [50.075,14.438], [50.064,19.945]
+ ]);
+ map.flyToBounds(overviewBounds,{padding:[70,70],duration:1.5});
+ train.setLatLng([52.525,13.369]);
+ Object.values(markers).forEach(marker=>marker.setStyle({radius:8,weight:3}));
+});
+document.getElementById('itineraryBtn').addEventListener('click',e=>{
+ e.preventDefault();
+ hideSiteMenu();
+ document.getElementById('d-kicker').textContent='TRIP PLAN · 10 DAYS / 9 NIGHTS';
+ document.getElementById('d-title').textContent='The journey';
+ document.getElementById('d-subtitle').textContent='Three accommodation bases · four memorial destinations';
+ document.getElementById('d-body').innerHTML=`<h3>Day-by-day outline</h3><p><b>Day 1 · Berlin</b> — Arrive, check in, orientation walk.</p><p><b>Day 2 · Sachsenhausen</b> — Full memorial visit from Berlin; return to the city.</p><p><b>Day 3 · Berlin</b> — Documentation, Topography of Terror and reflection session.</p><p><b>Day 4 · Berlin → Prague</b> — Train transfer; check in and explore the historic centre.</p><p><b>Day 5 · Terezín</b> — Full-day visit to the ghetto memorial and Small Fortress.</p><p><b>Day 6 · Prague</b> — Museum visits, historical research and time to explore Prague.</p><p><b>Day 7 · Prague → Kraków</b> — Rail transfer (check current direct or connecting services); check in.</p><p><b>Day 8 · Płaszów</b> — Memorial landscape visit and Kraków Jewish-history context.</p><p><b>Day 9 · Auschwitz-Birkenau</b> — Full-day visit; return to Kraków.</p><p><b>Day 10 · Departure</b> — Transfer to Kraków Airport and return flight.</p><h3>Indicative budget per person</h3><div class="fact-grid"><div class="fact"><strong>€180–320</strong><span>Accommodation · 9 nights</span></div><div class="fact"><strong>€180–350</strong><span>Flights & intercity rail</span></div><div class="fact"><strong>€100–180</strong><span>Local transport & visits</span></div><div class="fact"><strong>€180–250</strong><span>Food</span></div></div><p><b>Working total: €640–1,100 per person</b>, excluding optional guided tours and depending heavily on travel dates, baggage and room sharing. This is a planning estimate, not a live quote.</p><h3>Important booking notes</h3><p>Book Auschwitz entry passes through the official Museum website in advance. Check train times and accommodation prices for your actual dates before purchasing. The route and times shown here are planning guidance, not a live timetable.</p><a class="link" href="https://www.auschwitz.org/en/visiting/" target="_blank" rel="noopener">Auschwitz official booking information ↗</a><a class="link" href="https://www.booking.com/" target="_blank" rel="noopener">Booking.com ↗</a>`;
+ detail.classList.add('open');
+});
+
 setTimeout(()=>map.invalidateSize(),250);
 </script>
 </body></html>
